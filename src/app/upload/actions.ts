@@ -11,11 +11,10 @@ export async function processPdfFile(formData: FormData){
     const pdfFIle = formData.get("pdf") as File
 
     const bytes = await pdfFIle.arrayBuffer()
-    const buffer = Buffer.from(bytes);
-    const data = new PDFParse(buffer)
+    const data = new PDFParse({ data: new Uint8Array(bytes) })
     const { text } = await data.getText()
     
-    if(!text || text.trim().length) {
+    if(!text || text.trim().length === 0) {
       return {
         success: false,
         error: "No text found in PDF"
@@ -36,7 +35,7 @@ export async function processPdfFile(formData: FormData){
   
     return {
       success: true,
-      message: `Create ${records.length} searchable chunks`
+      message: `Created ${records.length} searchable chunks`
     }
   } catch(error) {
     console.error(error)

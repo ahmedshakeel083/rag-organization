@@ -12,7 +12,6 @@ import {
   PromptInputFooter
 } from "@/components/ai-elements/prompt-input"
 
-// import { Response } from "@/components/ai-elements/response"
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
 import { LoaderCircleIcon } from "lucide-react"
