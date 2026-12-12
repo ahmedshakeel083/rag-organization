@@ -31,6 +31,7 @@ export interface TextShimmerProps {
   spread?: number;
 }
 
+/* eslint-disable react-hooks/static-components -- Motion components are cached at module scope to keep their identity stable. */
 const ShimmerComponent = ({
   children,
   as: Component = "p",
@@ -73,5 +74,6 @@ const ShimmerComponent = ({
     </MotionComponent>
   );
 };
+/* eslint-enable react-hooks/static-components */
 
 export const Shimmer = memo(ShimmerComponent);

@@ -8,17 +8,23 @@ export type ImageProps = Experimental_GeneratedImage & {
 
 export const Image = ({
   base64,
-  uint8Array: _uint8Array,
+  uint8Array,
   mediaType,
   ...props
-}: ImageProps) => (
-  <img
-    {...props}
-    alt={props.alt}
-    className={cn(
-      "h-auto max-w-full overflow-hidden rounded-md",
-      props.className
-    )}
-    src={`data:${mediaType};base64,${base64}`}
-  />
-);
+}: ImageProps) => {
+  void uint8Array;
+
+  return (
+    // Data URLs are already encoded locally, so the Next.js image optimizer cannot improve them.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      {...props}
+      alt={props.alt}
+      className={cn(
+        "h-auto max-w-full overflow-hidden rounded-md",
+        props.className
+      )}
+      src={`data:${mediaType};base64,${base64}`}
+    />
+  );
+};

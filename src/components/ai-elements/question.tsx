@@ -5,7 +5,6 @@ import type {
   ComponentProps,
   FormEvent,
   HTMLAttributes,
-  MouseEvent,
   ReactNode,
 } from "react";
 
@@ -224,6 +223,10 @@ export type QuestionOptionProps = Omit<
   value: string;
 };
 
+type QuestionOptionClickEvent = Parameters<
+  NonNullable<QuestionOptionProps["onClick"]>
+>[0];
+
 export const QuestionOption = ({
   children,
   className,
@@ -237,7 +240,7 @@ export const QuestionOption = ({
   const isSelected = question.selectedValues.includes(value);
   const role = question.selectionMode === "single" ? "radio" : "checkbox";
   const handleClick = useCallback(
-    (event: MouseEvent<HTMLButtonElement>) => {
+    (event: QuestionOptionClickEvent) => {
       question.toggleValue(value);
       onClick?.(event);
     },

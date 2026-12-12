@@ -17,7 +17,13 @@ import {
   PlusIcon,
 } from "lucide-react";
 import type { ComponentProps, HTMLAttributes } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 export type CommitProps = ComponentProps<typeof Collapsible>;
 
@@ -151,21 +157,21 @@ const formatRelativeDate = (date: Date) => {
   return relativeTimeFormat.format(days, "day");
 };
 
+const subscribeToTime = () => () => {};
+const getServerRelativeDate = () => "";
+
 export const CommitTimestamp = ({
   date,
   className,
   children,
   ...props
 }: CommitTimestampProps) => {
-  const [formatted, setFormatted] = useState("");
-
-  const updateFormatted = useCallback(() => {
-    setFormatted(formatRelativeDate(date));
-  }, [date]);
-
-  useEffect(() => {
-    updateFormatted();
-  }, [updateFormatted]);
+  const getRelativeDate = useCallback(() => formatRelativeDate(date), [date]);
+  const formatted = useSyncExternalStore(
+    subscribeToTime,
+    getRelativeDate,
+    getServerRelativeDate
+  );
 
   return (
     <time

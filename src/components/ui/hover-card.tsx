@@ -2,14 +2,50 @@
 
 import { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card"
 import { cn } from "cn"
+import { createContext, useContext } from "react"
 
-function HoverCard({ ...props }: PreviewCardPrimitive.Root.Props) {
-  return <PreviewCardPrimitive.Root data-slot="hover-card" {...props} />
+type HoverCardDelayContextValue = {
+  openDelay: number
+  closeDelay: number
 }
 
-function HoverCardTrigger({ ...props }: PreviewCardPrimitive.Trigger.Props) {
+const HoverCardDelayContext = createContext<HoverCardDelayContextValue>({
+  closeDelay: 300,
+  openDelay: 600,
+})
+
+type HoverCardProps = PreviewCardPrimitive.Root.Props &
+  Partial<HoverCardDelayContextValue>
+
+function HoverCard({
+  openDelay = 600,
+  closeDelay = 300,
+  children,
+  ...props
+}: HoverCardProps) {
   return (
-    <PreviewCardPrimitive.Trigger data-slot="hover-card-trigger" {...props} />
+    <HoverCardDelayContext.Provider value={{ closeDelay, openDelay }}>
+      <PreviewCardPrimitive.Root data-slot="hover-card" {...props}>
+        {children}
+      </PreviewCardPrimitive.Root>
+    </HoverCardDelayContext.Provider>
+  )
+}
+
+function HoverCardTrigger({
+  delay,
+  closeDelay,
+  ...props
+}: PreviewCardPrimitive.Trigger.Props) {
+  const defaultDelays = useContext(HoverCardDelayContext)
+
+  return (
+    <PreviewCardPrimitive.Trigger
+      data-slot="hover-card-trigger"
+      delay={delay ?? defaultDelays.openDelay}
+      closeDelay={closeDelay ?? defaultDelays.closeDelay}
+      {...props}
+    />
   )
 }
 

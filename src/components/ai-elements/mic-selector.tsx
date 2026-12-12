@@ -57,14 +57,12 @@ export const useAudioDevices = () => {
 
   const loadDevicesWithoutPermission = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
-
       const deviceList = await navigator.mediaDevices.enumerateDevices();
       const audioInputs = deviceList.filter(
         (device) => device.kind === "audioinput"
       );
 
+      setError(null);
       setDevices(audioInputs);
     } catch (caughtError) {
       const message =
@@ -117,7 +115,7 @@ export const useAudioDevices = () => {
   }, [loading]);
 
   useEffect(() => {
-    loadDevicesWithoutPermission();
+    void Promise.resolve().then(loadDevicesWithoutPermission);
   }, [loadDevicesWithoutPermission]);
 
   useEffect(() => {
@@ -125,6 +123,7 @@ export const useAudioDevices = () => {
       if (hasPermission) {
         loadDevicesWithPermission();
       } else {
+        setLoading(true);
         loadDevicesWithoutPermission();
       }
     };

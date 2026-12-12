@@ -19,8 +19,8 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useState,
+  useSyncExternalStore,
 } from "react";
 
 export type InlineCitationProps = ComponentProps<"span">;
@@ -141,36 +141,40 @@ export const InlineCitationCarouselHeader = ({
 
 export type InlineCitationCarouselIndexProps = ComponentProps<"div">;
 
+const subscribeToCarousel = (
+  api: CarouselApi | null | undefined,
+  onStoreChange: () => void
+) => {
+  if (!api) {
+    return () => {};
+  }
+
+  api.on("select", onStoreChange);
+  api.on("reInit", onStoreChange);
+
+  return () => {
+    api.off("select", onStoreChange);
+    api.off("reInit", onStoreChange);
+  };
+};
+
 export const InlineCitationCarouselIndex = ({
   children,
   className,
   ...props
 }: InlineCitationCarouselIndexProps) => {
   const api = useCarouselApi();
-  const [current, setCurrent] = useState(0);
-  const [count, setCount] = useState(0);
-
-  const syncState = useCallback(() => {
-    if (!api) {
-      return;
-    }
-    setCount(api.scrollSnapList().length);
-    setCurrent(api.selectedScrollSnap() + 1);
-  }, [api]);
-
-  useEffect(() => {
-    if (!api) {
-      return;
-    }
-
-    syncState();
-
-    api.on("select", syncState);
-
-    return () => {
-      api.off("select", syncState);
-    };
-  }, [api, syncState]);
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => subscribeToCarousel(api, onStoreChange),
+    [api]
+  );
+  const getCurrent = useCallback(
+    () => (api ? api.selectedScrollSnap() + 1 : 0),
+    [api]
+  );
+  const getCount = useCallback(() => api?.scrollSnapList().length ?? 0, [api]);
+  const current = useSyncExternalStore(subscribe, getCurrent, () => 0);
+  const count = useSyncExternalStore(subscribe, getCount, () => 0);
 
   return (
     <div

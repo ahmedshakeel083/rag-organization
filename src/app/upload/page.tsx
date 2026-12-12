@@ -42,7 +42,7 @@ export default function Upload(){
           text: result.error || "Failed to process the PDF"
         })
       }
-    } catch(error) {
+    } catch {
       setMessage({
         type: "error",
         text: "An error occured while uploading the PDF"
