@@ -21,8 +21,8 @@ const tools = {
     }),
     execute: async ({ query }) => {
       try {
-        const results = await searchDocuments(query, 3, 0.5)
-        if(results.length) return "No relevant information found associated to query"
+        const results = await searchDocuments(query, 3)
+        if(!results.length) return "No relevant information found associated to query"
 
         const formattedResults = results.map((r, i) => `[${i+1}] ${r.content}`).join("\n\n");
 
@@ -51,6 +51,15 @@ export async function POST(req: Request) {
       When users ask questions search the knowledge base for the relevant information.
       Always search before answering if the question might related to the uploaded documents.
       Base you answers on the search results when available Give concise answers that correctly answer what the user is asking for. Do not flood them with all the information from search results.`,
+      prepareStep: ({ stepNumber }) =>
+        stepNumber === 0
+          ? {
+              toolChoice: {
+                type: "tool",
+                toolName: "searchKnowledgeBase",
+              },
+            }
+          : undefined,
       stopWhen: stepCountIs(2)
     });
 

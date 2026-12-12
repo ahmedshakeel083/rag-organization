@@ -6,7 +6,7 @@ import { generateEmbedding } from "./embeddings"
 export async function searchDocuments(
   query: string,
   limit: number = 5,
-  threshold: number = 0.5
+  threshold: number = 0.25
 ) {
   const embedding = await generateEmbedding(query)
   
