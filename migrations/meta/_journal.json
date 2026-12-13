@@ -15,6 +15,13 @@
       "when": 1796987202848,
       "tag": "0001_flowery_nova",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797144116581,
+      "tag": "0002_wandering_donald_blake",
+      "breakpoints": true
     }
   ]
 }
