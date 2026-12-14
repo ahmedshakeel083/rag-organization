@@ -20,6 +20,7 @@ export const documentBatches = pgTable(
     fileSize: integer("file_size").notNull(),
     pageCount: integer("page_count"),
     chunkCount: integer("chunk_count").notNull().default(0),
+    storageKey: text("storage_key"),
     status: varchar("status", { length: 32 }).notNull().default("processing"),
     error: text("error"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -32,12 +33,13 @@ export const documents = pgTable(
   "documents",
   {
     id: serial("id").primaryKey(),
-    batchId: integer("batch_id").references(() => documentBatches.id, {
-      onDelete: "cascade",
-    }),
+    batchId: integer("batch_id")
+      .notNull()
+      .references(() => documentBatches.id, { onDelete: "cascade" }),
     content: text("content").notNull(),
     embedding: vector("embedding", { dimensions: 1536 }),
     chunkIndex: integer("chunk_index").notNull().default(0),
+    pageNumber: integer("page_number"),
   },
   (table) => [
     index("embeddingIndex").using(

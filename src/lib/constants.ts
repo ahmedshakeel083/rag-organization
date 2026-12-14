@@ -4,3 +4,4 @@ export const MAX_EXTRACTED_CHARS = 2_000_000;
 export const MAX_DOCUMENT_CHUNKS = 500;
 export const MAX_CHUNKS_SIZE = 1000;
 export const MAX_CHUNKS_OVERLAP = 200; 
+export const PDF_STORAGE_BUCKET = "uploads";

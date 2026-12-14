@@ -1,6 +1,6 @@
-import { cosineDistance, desc, gt, sql } from "drizzle-orm"
+import { and, cosineDistance, desc, eq, gt, sql } from "drizzle-orm"
 import { db } from "./db-config"
-import { documents } from "./db-schema"
+import { documentBatches, documents } from "./db-schema"
 import { generateEmbedding } from "./embeddings"
 
 export async function searchDocuments(
@@ -17,9 +17,12 @@ export async function searchDocuments(
     id: documents.id,
     content: documents.content,
     similarity,
+    sourceName: documentBatches.sourceName,
+    pageNumber: documents.pageNumber,
   })
   .from(documents)
-  .where(gt(similarity, threshold))
+  .innerJoin(documentBatches, eq(documents.batchId, documentBatches.id))
+  .where(and(gt(similarity, threshold), eq(documentBatches.status, "completed")))
   .orderBy(desc(similarity))
   .limit(limit)
 

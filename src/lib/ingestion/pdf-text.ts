@@ -12,15 +12,18 @@ export async function extractPdfText(bytes: Uint8Array) {
       );
     }
 
-    const { text } = await parser.getText({ pageJoiner: "\n\n" });
-    const normalizedText = text.trim();
+    const result = await parser.getText({ pageJoiner: "\n\n" });
+    const pages = result.pages
+      .map((page) => ({ pageNumber: page.num, text: page.text.trim() }))
+      .filter((page) => page.text.length > 0);
+    const normalizedText = pages.map((page) => page.text).join("\n\n");
     if (!normalizedText) {
       throw new PdfValidationError("No searchable text was found in the PDF");
     }
     if (normalizedText.length > MAX_EXTRACTED_CHARS) {
       throw new PdfValidationError("The extracted PDF text is too large to process");
     }
-    return { text: normalizedText, pageCount: info.total };
+    return { pages, pageCount: info.total };
   } finally {
     await parser.destroy();
   }

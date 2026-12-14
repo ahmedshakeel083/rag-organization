@@ -1,23 +1,37 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db-config";
 import { documentBatches, documents } from "@/lib/db-schema";
 import { chunkContent } from "@/lib/chunking";
 import { generateEmbeddings } from "@/lib/embeddings";
 import { MAX_DOCUMENT_CHUNKS } from "@/lib/constants";
 import { extractPdfText } from "./pdf-text";
+import { markBatchFailed } from "./mark-failed";
+import { storePdfForBatch } from "./pdf-storage";
 import { PdfValidationError, type UploadResult } from "./types";
 
 type ProcessInput = {
+  sourceName: string;
   batchId: number;
   uploaderId: string;
-  sourceName: string;
   bytes: Uint8Array;
 };
 
+type PageChunk = { content: string; pageNumber: number };
+
 export async function processPdfBatch(input: ProcessInput): Promise<UploadResult> {
   try {
-    const { text, pageCount } = await extractPdfText(input.bytes);
-    const chunks = await chunkContent(text);
+    await storePdfForBatch(input.batchId, input.bytes);
+    const { pages, pageCount } = await extractPdfText(input.bytes);
+    const chunks = (
+      await Promise.all(
+        pages.map(async (page) =>
+          (await chunkContent(page.text)).map((content) => ({
+            content,
+            pageNumber: page.pageNumber,
+          }))
+        )
+      )
+    ).flat();
     if (chunks.length === 0) {
       throw new PdfValidationError("No searchable text was found in the PDF");
     }
@@ -39,14 +53,15 @@ export async function processPdfBatch(input: ProcessInput): Promise<UploadResult
   }
 }
 
-async function saveChunks(batchId: number, chunks: string[]) {
-  const embeddings = await generateEmbeddings(chunks);
+async function saveChunks(batchId: number, chunks: PageChunk[]) {
+  const embeddings = await generateEmbeddings(chunks.map((chunk) => chunk.content));
   await db.insert(documents).values(
-    chunks.map((content, chunkIndex) => ({
+    chunks.map((chunk, chunkIndex) => ({
       batchId,
-      content,
+      content: chunk.content,
       embedding: embeddings[chunkIndex],
       chunkIndex,
+      pageNumber: chunk.pageNumber,
     }))
   );
 }
@@ -55,22 +70,5 @@ async function markBatchCompleted(batchId: number, pageCount: number, chunkCount
   await db
     .update(documentBatches)
     .set({ status: "completed", pageCount, chunkCount, completedAt: new Date(), error: null })
-    .where(eq(documentBatches.id, batchId));
-}
-
-async function markBatchFailed(input: ProcessInput, error: unknown): Promise<UploadResult> {
-  const message =
-    error instanceof PdfValidationError ? error.message : "Failed to process the PDF";
-  await db
-    .update(documentBatches)
-    .set({ status: "failed", error: message, completedAt: new Date() })
-    .where(eq(documentBatches.id, input.batchId));
-
-  console.error("PDF ingestion failed", {
-    batchId: input.batchId,
-    uploaderId: input.uploaderId,
-    sourceName: input.sourceName,
-    error: error instanceof Error ? error.message : "Unknown error",
-  });
-  return { success: false, error: message };
+    .where(and(eq(documentBatches.id, batchId), eq(documentBatches.status, "processing")));
 }

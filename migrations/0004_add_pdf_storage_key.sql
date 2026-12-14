@@ -1,0 +1,1 @@
+ALTER TABLE "document_batches" ADD COLUMN "storage_key" text;

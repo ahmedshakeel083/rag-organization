@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pdf-parse"],
   experimental: {
     agentFeedback: true,
+    serverActions: {
+      bodySizeLimit: "12mb",
+    },
   },
   cacheComponents: true,
   partialPrefetching: true,

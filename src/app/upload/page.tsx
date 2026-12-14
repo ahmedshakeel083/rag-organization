@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { processPdfFile } from "./actions";
+import { DocumentLibrary } from "./document-library";
 import { Card, CardContent } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
@@ -10,6 +11,8 @@ import { Loader2} from "lucide-react"
 
 export default function Upload(){
   const [isLoading, setIsLoading] = useState(false)
+  const [refreshKey, setRefreshKey] = useState(0)
+  const fileInput = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<{
     type: "error" | "success",
     text: string
@@ -35,7 +38,6 @@ export default function Upload(){
           type: "success",
           text: result.message || "File uploaded Successfully"
         });
-        e.target.value = ""
       } else {
         setMessage({
           type: "error",
@@ -48,7 +50,9 @@ export default function Upload(){
         text: "An error occured while uploading the PDF"
       })
     } finally {
+      e.target.value = ""
       setIsLoading(false)
+      setRefreshKey((key) => key + 1)
     }
   }
   
@@ -61,9 +65,10 @@ export default function Upload(){
         <Card className="mb-6">
           <CardContent className="pt-6">
             <div className="space-y-4">
-              <Label htmlFor="pdf-upload">Upload PDF File</Label>
+              <Label htmlFor="pdf-upload">Upload PDF file</Label>
               <Input
                 id="pdf-upload"
+                ref={fileInput}
                 type="file"
                 accept=".pdf"
                 onChange={handleFileUpload}
@@ -85,6 +90,10 @@ export default function Upload(){
             )}
           </CardContent>
         </Card>
+        <DocumentLibrary
+          refreshKey={refreshKey}
+          onRetry={() => fileInput.current?.click()}
+        />
       </div>
     </div>
   )
