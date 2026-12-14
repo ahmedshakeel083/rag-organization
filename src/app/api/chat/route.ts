@@ -1,88 +1,81 @@
-import { 
-  convertToModelMessages, 
-  createUIMessageStreamResponse, 
-  streamText, 
-  toUIMessageStream, 
-  UIMessage,
-  tool,
-  InferUITools,
-  UIDataTypes,
-  stepCountIs
-} from "ai";
-import { openai } from "@ai-sdk/openai";
 import { auth } from "@clerk/nextjs/server";
 import { z } from "zod";
 import { searchDocuments } from "@/lib/search";
+import { ownsConversation } from "@/lib/chat/conversations";
+import { loadMessages } from "@/lib/chat/messages";
+import { saveUserMessage } from "@/lib/chat/message-writes";
+import { streamChatAnswer } from "@/lib/chat/respond";
+import type { ChatCitation } from "@/lib/chat/types";
 
-const tools = {
-  searchKnowledgeBase: tool({
-    description: "Search the knowledge base for the relevant information",
-    inputSchema: z.object({
-      query: z.string().describe("The search query to find the relevant documents")
-    }),
-    execute: async ({ query }) => {
-      try {
-        const results = await searchDocuments(query, 3)
-        if(!results.length) return "No relevant information found associated to query"
+const requestSchema = z.object({
+  conversationId: z.string().uuid(),
+  message: z.object({
+    id: z.string().min(1).max(255),
+    role: z.literal("user"),
+    parts: z.array(
+      z.object({ type: z.literal("text"), text: z.string().max(8000) })
+    ).min(1).max(1),
+  }),
+});
 
-        const formattedResults = results
-          .map((result) => {
-            const page = result.pageNumber
-              ? `p. ${result.pageNumber}`
-              : "page unavailable";
-            return `[${result.sourceName}, ${page}]\n${result.content}`;
-          })
-          .join("\n\n");
+export async function POST(request: Request) {
+  const { userId } = await auth();
+  if (!userId) return Response.json({ error: "Authentication required" }, { status: 401 });
 
-        return formattedResults
-      } catch (error) {
-        console.error(error)
-        return "Insufficient information provided in the Knowledge Base"
-      }
+  const parsed = requestSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return Response.json({ error: "Invalid chat request" }, { status: 400 });
+  }
+  const { conversationId, message } = parsed.data;
+  if (!(await ownsConversation(userId, conversationId))) {
+    return Response.json({ error: "Conversation not found" }, { status: 404 });
+  }
 
-    }
-  })
+  const question = message.parts.map((part) => part.text).join("\n").trim();
+  if (!question) return Response.json({ error: "Message cannot be empty" }, { status: 400 });
+  if (!(await saveUserMessage(userId, conversationId, message.id, question))) {
+    return Response.json({ error: "Conversation not found" }, { status: 404 });
+  }
+
+  let results;
+  try {
+    results = await searchDocuments(question, 3);
+  } catch (error) {
+    console.error("Chat document search failed", {
+      error: error instanceof Error ? error.message : "Unknown search error",
+    });
+    return Response.json(
+      { error: "Document search is temporarily unavailable. Please try again." },
+      { status: 503 }
+    );
+  }
+
+  const citations = getCitations(results);
+  const context = results.length
+    ? results.map((item, index) => {
+        const page = item.pageNumber ? `, p. ${item.pageNumber}` : "";
+        return `[Source ${index + 1}: ${item.sourceName}${page}]\n${item.content}`;
+      }).join("\n\n")
+    : "No relevant documents were found for this question.";
+
+  return streamChatAnswer({
+    conversationId,
+    history: await loadMessages(userId, conversationId),
+    citations,
+    context,
+    signal: request.signal,
+  });
 }
 
-export type ChatTools = InferUITools<typeof tools>;
-export type ChatMessage = UIMessage<never, UIDataTypes, ChatTools>;
-
-export async function POST(req: Request) {
-  try {
-    const { userId } = await auth();
-    if (!userId) {
-      return Response.json({ error: "Authentication required" }, { status: 401 });
-    }
-
-    const { messages }: { messages: ChatMessage[] } = await req.json();
-
-    const response = streamText({
-      model: openai("gpt-4.1-mini"),
-      messages: await convertToModelMessages(messages),
-      tools,
-      system: `You are a helpful assistant with access to a knowledge base.
-      When users ask questions search the knowledge base for the relevant information.
-      Always search before answering if the question might related to the uploaded documents.
-      Base your answers on the search results when available. Cite factual claims with the exact source labels provided, such as [employee-policy.pdf, p. 4]. Never invent a source or page number. Give concise answers that correctly answer the question.`,
-      prepareStep: ({ stepNumber }) =>
-        stepNumber === 0
-          ? {
-              toolChoice: {
-                type: "tool",
-                toolName: "searchKnowledgeBase",
-              },
-            }
-          : undefined,
-      stopWhen: stepCountIs(2)
-    });
-
-    return createUIMessageStreamResponse({
-      stream: toUIMessageStream({ 
-        stream: response.stream,
-      }),
-    });
-  } catch (error) {
-    console.error(error);
-    return Response.json({error: "Failed to stream chat completion"}, {status: 500})
+function getCitations(results: Awaited<ReturnType<typeof searchDocuments>>): ChatCitation[] {
+  const unique = new Map<string, ChatCitation>();
+  for (const result of results) {
+    const citation = {
+      batchId: result.batchId,
+      sourceName: result.sourceName,
+      pageNumber: result.pageNumber,
+    };
+    unique.set(`${citation.batchId}:${citation.pageNumber ?? "unknown"}`, citation);
   }
+  return [...unique.values()];
 }

@@ -1,0 +1,3 @@
+ALTER TABLE "chat_feedback" ADD CONSTRAINT "chat_feedback_rating_check" CHECK ("chat_feedback"."rating" in ('helpful', 'not_helpful'));--> statement-breakpoint
+ALTER TABLE "chat_feedback" ADD CONSTRAINT "chat_feedback_comment_length_check" CHECK ("chat_feedback"."comment" is null or char_length("chat_feedback"."comment") <= 2000);--> statement-breakpoint
+ALTER TABLE "chat_messages" ADD CONSTRAINT "chat_messages_role_check" CHECK ("chat_messages"."role" in ('user', 'assistant'));

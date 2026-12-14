@@ -48,5 +48,7 @@ export const documents = pgTable(
     ]
 )
 
+export { chatConversations, chatFeedback, chatMessages } from "./chat/db-schema";
+
 export type InsertDocument = typeof documents.$inferInsert
 export type SelectDocument = typeof documents.$inferSelect

@@ -8,10 +8,10 @@ The current chat, upload, retrieval, database, authentication, and configuration
 
 - **Build health:** `npm run lint` previously exited with 18 errors and 11 warnings; these have now been fixed and lint passes. The previously reported UI component type errors have also been fixed, and `npx tsc --noEmit` passes. There is no test script in `package.json`.
 - **Ingestion needs stronger safeguards:** `src/app/upload/actions.ts` parses, chunks, embeds, and inserts a PDF in one server action. The action should validate and authorize the upload itself, and large or repeated uploads need a more resilient workflow.
-- **Document metadata and management:** `src/lib/db-schema.ts` now stores source name, uploader, content hash, file size, status, and page/chunk counts. This is a single-organization shared knowledge base, so tenant scoping is intentionally out of scope. The admin library supports filtering, deletion, and retry by re-upload; original PDFs are not retained. Chunks now carry page numbers for citations. Existing indexed rows will have no page number until they are re-ingested.
+- **Document metadata and management:** `document_batches` stores source name, uploader, content hash, file size, status, page/chunk counts, and the private Neon Object Storage key. This is a single-organization shared knowledge base, so tenant scoping is intentionally out of scope. The admin library supports filtering, deletion, and retry by re-upload; successful uploads retain their PDFs. Existing records need the storage-key migration and re-upload to have stored PDFs.
 - **Retrieval needs measured tuning:** `src/lib/chunking.ts` splits text into small character-based chunks. `src/lib/search.ts` filters and sorts by a calculated similarity; retrieval quality should be benchmarked, and the query shape should be checked to ensure it benefits from the existing HNSW index.
-- **Chat could be more resilient and useful:** `src/app/api/chat/route.ts` streams responses but does not persist conversations or provide citations/feedback. The chat UI should also handle failures clearly.
-- **Current worktree:** Chat-page edits and deletions already exist under `src/app/chat/`. These were left untouched and should be treated as in-progress work.
+- **Chat resilience and history:** The chat route already authenticates users and retrieves document context. The chat UI now supports owner-private conversation history and deletion, page-linked PDF sources, optional helpful/not-helpful feedback, and visible retry/error states. Apply the storage-key and chat migrations before using PDF links or persisted chat in the database.
+- **Citation scope:** Citations open the private PDF at the cited page using a short-lived signed URL. Highlighting exact text is not included; it requires persisting PDF text-position anchors.
 
 ## Recommended implementation plan
 
@@ -43,10 +43,11 @@ The current chat, upload, retrieval, database, authentication, and configuration
 
 ### 5. Improve the chat experience
 
-- Return relevant source citations with answers.
-- Add clear error, retry, and empty states.
-- Persist conversations if employees need chat history.
-- Collect optional feedback to identify poor answers and retrieval gaps.
+- Keep server-side conversation ownership checks on every list, load, delete, and feedback operation.
+- Persist only validated user text and completed assistant answers; do not trust client-sent conversation history.
+- Keep PDF citations private and link through an authenticated endpoint that issues short-lived signed URLs.
+- Capture optional comments with each helpful/not-helpful rating.
+- Add text highlighting later, after storing positional anchors during PDF parsing.
 
 ### 6. Prepare for production operations
 

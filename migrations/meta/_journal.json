@@ -36,6 +36,20 @@
       "when": 1797195790389,
       "tag": "0004_add_pdf_storage_key",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797271182550,
+      "tag": "0005_add_private_chat_history_and_feedback",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797271265467,
+      "tag": "0006_constrain_chat_feedback",
+      "breakpoints": true
     }
   ]
 }

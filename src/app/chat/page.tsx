@@ -1,72 +1,35 @@
-"use client";
-import { useState, Fragment } from "react";
-import { useChat } from "@ai-sdk/react";
-import {
-  PromptInput,
-  PromptInputBody,
-  PromptInputSubmit,
-  PromptInputTextarea,
-  PromptInputTools,
-  type PromptInputMessage,
-  PromptInputFooter
-} from "@/components/ai-elements/prompt-input"
+import { Suspense } from "react";
+import { auth } from "@clerk/nextjs/server";
+import { listConversations } from "@/lib/chat/conversations";
+import { loadMessages } from "@/lib/chat/messages";
+import { ChatWorkspace } from "./workspace";
 
-import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
-import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
-import { LoaderCircleIcon } from "lucide-react"
-
-export default function ChatBot(){
-  const [input, setInput] = useState("")
-  const { messages, sendMessage, status } = useChat()
-
-  function handleSubmit(message: PromptInputMessage){
-    if(!message.text) return
-    sendMessage({ text : message.text})
-    setInput("")
-  }
+export default function ChatPage() {
   return (
-    <div className="max-w-4xl mx-auto p-6 relative size-full h-[calc(100vh-10vh)] ">
-      <div className="flex flex-col h-full">
-        <Conversation className="h-full">
-          <ConversationContent >
-            {messages?.map((message) => (
-              <div key={message.id}>
-                {message.parts.map((part, i) => {
-                  switch(part.type){
-                    case "text":
-                      return (
-                        <Fragment key={`${message.id}-${i}`}>
-                          <Message from={message.role}>
-                            <MessageContent>
-                              <MessageResponse>
-                                {part.text}
-                              </MessageResponse>
-                            </MessageContent>
-                          </Message>
-                        </Fragment>
-                      );
-                    default:
-                      return null
-                  }
-                })}
-              </div>
-            ))}
-            {(status === "submitted" || status === "streaming") && <LoaderCircleIcon className="animate-spin" /> }
-          </ConversationContent>
-          <ConversationScrollButton />
-        </Conversation>
-        <PromptInput onSubmit={handleSubmit} className="mt-4">
-          <PromptInputBody>
-            <PromptInputTextarea value={input} onChange={e => setInput(e.target.value)} />
-          </PromptInputBody>
-          <PromptInputFooter>
-            <PromptInputTools>
-              {/* Web search, Change how deep u want to research */}
-            </PromptInputTools>
-            <PromptInputSubmit />
-          </PromptInputFooter>
-        </PromptInput>
-      </div>
-    </div>
-  )
+    <Suspense
+      fallback={<div className="w-full min-h-screen flex justify-center items-center p-6 text-muted-foreground">Loading your conversations...</div>}>
+      <ChatPageContent />
+    </Suspense>
+  );
+}
+
+async function ChatPageContent() {
+  const { userId } = await auth();
+  if (!userId) return null;
+
+  const page = await listConversations(userId);
+  const active = page.items[0] ?? null;
+  const messages = active ? await loadMessages(userId, active.id) : [];
+
+  return (
+    <ChatWorkspace
+      initialConversations={page.items.map((item) => ({
+        ...item,
+        updatedAt: item.updatedAt.toISOString(),
+      }))}
+      nextCursor={page.nextCursor}
+      initialConversationId={active?.id ?? null}
+      initialMessages={messages}
+    />
+  );
 }

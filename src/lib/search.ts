@@ -15,6 +15,7 @@ export async function searchDocuments(
   const similarDocuments = await db
   .select({
     id: documents.id,
+    batchId: documents.batchId,
     content: documents.content,
     similarity,
     sourceName: documentBatches.sourceName,

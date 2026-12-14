@@ -45,3 +45,14 @@ export async function deletePdfObject(key: string) {
     throw new PdfStorageError("Could not delete the PDF from Neon Object Storage");
   }
 }
+
+export async function createPdfReadUrl(key: string) {
+  try {
+    return await getFilesClient().url(key, { expiresIn: 300 });
+  } catch (error) {
+    console.error("PDF read URL creation failed", {
+      error: error instanceof Error ? error.message : "Unknown storage error",
+    });
+    throw new PdfStorageError("Could not open the PDF from Server Storage");
+  }
+}
