@@ -19,7 +19,7 @@ type ResponseInput = {
 
 export async function streamChatAnswer(input: ResponseInput) {
   const result = streamText({
-    model: openai("gpt-4.1-mini"),
+    model: openai("gpt-6.2-sol"),
     messages: await convertToModelMessages(input.history.slice(-40)),
     abortSignal: input.signal,
     system: `You are a helpful assistant with access to an organization's knowledge base.

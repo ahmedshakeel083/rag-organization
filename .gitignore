@@ -41,4 +41,6 @@ yarn-error.log*
 next-env.d.
 
 *.md
+!PRODUCTION_OPERATIONS_PLAN.md
+!PROJECT_SCALING_PLAN.md
 .neon
