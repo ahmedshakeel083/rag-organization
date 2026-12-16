@@ -1,8 +1,8 @@
-import { PDFParse } from "pdf-parse";
 import { MAX_EXTRACTED_CHARS, MAX_PDF_PAGES } from "@/lib/constants";
 import { PdfValidationError } from "./types";
 
 export async function extractPdfText(bytes: Uint8Array) {
+  const { PDFParse } = await import("pdf-parse");
   const parser = new PDFParse({ data: bytes });
   try {
     const info = await parser.getInfo();
