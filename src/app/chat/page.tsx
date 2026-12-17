@@ -7,7 +7,12 @@ import { ChatWorkspace } from "./workspace";
 export default function ChatPage() {
   return (
     <Suspense
-      fallback={<div className="w-full min-h-screen flex justify-center items-center p-6 text-muted-foreground">Loading your conversations...</div>}>
+      fallback={
+        <div className="w-full min-h-screen flex justify-center items-center p-6 text-muted-foreground">
+          Loading your conversations...
+        </div>
+      }
+    >
       <ChatPageContent />
     </Suspense>
   );
